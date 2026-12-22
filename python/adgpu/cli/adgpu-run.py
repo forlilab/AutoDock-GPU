@@ -6,6 +6,7 @@ from meeko import MoleculePreparation
 from meeko import PDBQTWriterLegacy
 from meeko import PDBQTMolecule
 from meeko import RDKitMolCreate
+from meeko import ResidueChemTemplates
 from meeko import Polymer
 from meeko import gridbox
 from meeko import pdbutils
@@ -598,8 +599,19 @@ def main(args, executable, center, size, spacing, output_dir):
             rigid_pdbqt = polymer_to_pdbqt(rec_fn, mk_prep)
             with open("receptor.pdbqt", "w") as f:
                 f.write(rigid_pdbqt)
-        else:
+        elif rec_fn.endswith(".pdb"):
+            chem_templates = ResidueChemTemplates.create_from_defaults()
+            with open(rec_fn) as f:
+                recstr = f.read()
+            polymer = Polymer.from_pdb_string(recstr, chem_templates, mk_prep)
+            rigid_pdbqt, _flex = PDBQTWriterLegacy.write_from_polymer(polymer)
+            with open("receptor.pdbqt", "w") as f:
+                f.write(rigid_pdbqt)
+        elif rec_fn.endswith(".pdbqt"):
             shutil.copy(rec_fn, "receptor.pdbqt") 
+        else:
+            print(f"unrecognized receptor extension {rec_fn}")
+            sys.exit(2)
     
         if args.engine == "unidock":
             logger.info("Writing box.txt")
